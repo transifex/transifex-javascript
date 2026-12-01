@@ -212,6 +212,36 @@ describe('extractPhrases with source keys', () => {
       });
   });
 
+  it('works with angular @T on accessor fields', async () => {
+    expect(await extractPhrases('test/fixtures/typescript-accessor.ts', 'typescript-accessor.ts'))
+      .to.deep.equal({
+        'text.accessor_title': {
+          string: 'Accessor title',
+          meta: { context: [], tags: [], occurrences: ['typescript-accessor.ts'] },
+        },
+        'Accessor subtitle': {
+          string: 'Accessor subtitle',
+          meta: { context: [], tags: [], occurrences: ['typescript-accessor.ts'] },
+        },
+        'Static accessor': {
+          string: 'Static accessor',
+          meta: { context: [], tags: [], occurrences: ['typescript-accessor.ts'] },
+        },
+        'Plain field': {
+          string: 'Plain field',
+          meta: { context: [], tags: [], occurrences: ['typescript-accessor.ts'] },
+        },
+        'Text next to accessors': {
+          string: 'Text next to accessors',
+          meta: { context: [], tags: [], occurrences: ['typescript-accessor.ts'] },
+        },
+        'Method named accessor': {
+          string: 'Method named accessor',
+          meta: { context: [], tags: [], occurrences: ['typescript-accessor.ts'] },
+        },
+      });
+  });
+
   it('works with decorators', async () => {
     expect(await extractPhrases('test/fixtures/decorators.js', 'decorators.js'))
       .to.deep.equal({

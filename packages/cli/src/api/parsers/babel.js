@@ -14,6 +14,8 @@ function babelParse(source) {
         sourceType: 'unambiguous',
         plugins: [
           'decorators-legacy',
+          // `accessor` fields, e.g. `@T('Title') accessor title!: string;` (Angular SDK)
+          'decoratorAutoAccessors',
           'classProperties',
           'jsx',
           'typescript',

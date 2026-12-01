@@ -430,6 +430,8 @@ Use **`TxNativeModule.forRoot()`** or **`provideTxNativeEagerTranslationService(
 > (the setting older Angular projects were generated with). The examples below use plain fields.
 >
 > Either way, `@T` is a legacy decorator, so it needs `"experimentalDecorators": true` (the Angular CLI default).
+> To push strings from `accessor` fields with `txjs-cli push`, use `@transifex/cli` 8.1.0 or later; older
+> versions can't parse the `accessor` keyword and skip the whole file.
 
 > **Client-only / single-root-app constraint.** Because a property decorator has no Angular injection context, `@T` resolves the `TranslationService` through a process-wide reference rather than per-injector. It assumes a single root app per process and is **not** intended for server-side rendering (Angular Universal) or for multiple bootstrapped apps / micro-frontends on one page, where concurrent requests or apps would share (and overwrite) that reference. This also reflects that the default instance is backed by the global `tx` singleton from `@transifex/native`, so per-request locale isolation is not available for the default instance regardless. For SSR or multi-app scenarios, use the DI-based primitives instead — the [`T`](#t-component) / `UT` components, the [`translate` pipe](#translate-pipe), or injecting `TranslationService` directly — all of which resolve the correct instance per-injector.
 
