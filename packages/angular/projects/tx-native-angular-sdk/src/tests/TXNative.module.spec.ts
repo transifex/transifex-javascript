@@ -15,7 +15,8 @@ describe('TxNativeModule', () => {
   });
 
   it("should not provide 'CustomService' service", () => {
-    expect(() => TestBed.inject(CustomService)).toThrowError(/No provider for/);
+    // Angular 19: "No provider for"; Angular 20+: "No provider found for".
+    expect(() => TestBed.inject(CustomService)).toThrowError(/No provider/);
   });
 });
 

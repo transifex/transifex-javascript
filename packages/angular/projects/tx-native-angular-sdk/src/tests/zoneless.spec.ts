@@ -1,10 +1,4 @@
-import {
-  ApplicationRef,
-  Component,
-  PLATFORM_ID,
-  // Angular 19 name; 20+ only has provideZonelessChangeDetection (update when devDeps move past 19).
-  provideExperimentalZonelessChangeDetection,
-} from '@angular/core';
+import { ApplicationRef, Component, PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { tx } from '@transifex/native';
 import { firstValueFrom } from 'rxjs';
@@ -14,6 +8,7 @@ import { LanguagePickerComponent } from '../lib/language-picker.component';
 import { TComponent } from '../lib/T.component';
 import { UTComponent } from '../lib/UT.component';
 import { TranslationService } from '../lib/translation.service';
+import { provideZonelessForTests } from './provide-zoneless';
 
 /**
  * Zoneless is the default for Angular 21+ apps. Nothing patches async APIs there,
@@ -44,7 +39,7 @@ describe('Zoneless change detection', () => {
     originalTxLocale = tx.currentLocale;
     await TestBed.configureTestingModule({
       imports: [OnlyTHostComponent, PickerHostComponent],
-      providers: [provideExperimentalZonelessChangeDetection()],
+      providers: [provideZonelessForTests()],
     }).compileComponents();
 
     service = TestBed.inject(TranslationService);
@@ -118,7 +113,7 @@ describe('TranslationService app stability', () => {
   function setUp(platformId: string): { service: TranslationService; appRef: ApplicationRef } {
     TestBed.configureTestingModule({
       providers: [
-        provideExperimentalZonelessChangeDetection(),
+        provideZonelessForTests(),
         { provide: PLATFORM_ID, useValue: platformId },
       ],
     });
