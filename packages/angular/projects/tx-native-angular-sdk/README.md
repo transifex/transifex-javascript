@@ -75,7 +75,8 @@ Use the `@transifex/angular` and `@transifex/native` version that matches your A
 
 | Angular        | `@transifex/angular` / `@transifex/native` |
 |----------------|--------------------------------------------|
-| 19, 20, 21, 22 | `8.x` (this version)                       |
+| 19, 20, 21, 22 | `8.1.x` and later                          |
+| 19             | `8.0.x`                                    |
 | 16             | `7.1.x`                                    |
 | 14, 15         | `6.x.x`                                    |
 | 12, 13         | `5.x.x`                                    |
@@ -341,6 +342,7 @@ ITXInstanceConfiguration {
   token: string;
   alias: string;
   controlled: boolean;
+  cdsHost?: string;
 }
 ```
 
@@ -415,7 +417,7 @@ properties with the translation and used them in code and templates.
 Use **`TxNativeModule.forRoot()`** or **`provideTxNativeEagerTranslationService()`** in standalone apps (see [Initialization](#initialization)) so the root `TranslationService` is available the first time an `@T` property is read. You do not need a separate `TranslationService` instance for the decorator; it shares the one from DI.
 
 > **TypeScript `useDefineForClassFields`.** With `target: ES2022` or later, TypeScript defaults
-> `useDefineForClassFields` to `true` (this is what new Angular 20+ projects use). A plain decorated
+> `useDefineForClassFields` to `true` (this is what projects created with Angular CLI 18.1 or later use). A plain decorated
 > field then becomes an own property of each instance that hides the decorator's getter, so the value
 > is always empty. Either declare the property with the `accessor` keyword, which works with any setting:
 >
@@ -426,6 +428,8 @@ Use **`TxNativeModule.forRoot()`** or **`provideTxNativeEagerTranslationService(
 >
 > or keep plain fields and set `"useDefineForClassFields": false` in your `tsconfig.json` `compilerOptions`
 > (the setting older Angular projects were generated with). The examples below use plain fields.
+>
+> Either way, `@T` is a legacy decorator, so it needs `"experimentalDecorators": true` (the Angular CLI default).
 
 > **Client-only / single-root-app constraint.** Because a property decorator has no Angular injection context, `@T` resolves the `TranslationService` through a process-wide reference rather than per-injector. It assumes a single root app per process and is **not** intended for server-side rendering (Angular Universal) or for multiple bootstrapped apps / micro-frontends on one page, where concurrent requests or apps would share (and overwrite) that reference. This also reflects that the default instance is backed by the global `tx` singleton from `@transifex/native`, so per-request locale isolation is not available for the default instance regardless. For SSR or multi-app scenarios, use the DI-based primitives instead — the [`T`](#t-component) / `UT` components, the [`translate` pipe](#translate-pipe), or injecting `TranslationService` directly — all of which resolve the correct instance per-injector.
 
@@ -702,8 +706,9 @@ This way we can fetch the translations related with the part of the component's 
 # Zoneless applications
 
 Angular 21+ applications are zoneless by default (`provideZonelessChangeDetection()`). No extra setup is
-needed: `T`, `UT`, the `translate` pipe and the language picker mark themselves for check whenever the
-locale changes or a translation fetch (`fetchTranslations`, `txLoadTranslations`) completes.
+needed: `T`, `UT` and the `translate` pipe mark themselves for check whenever the locale changes or a
+translation fetch (`fetchTranslations`, `txLoadTranslations`) completes; the language picker does so when the
+locale changes or its language list loads.
 
 Your own components that read translations in code (for example `translationService.translate(...)` or
 `@T` properties shown in an `OnPush` template) are refreshed by Angular only when something marks them
@@ -712,11 +717,41 @@ dirty. If such a component needs to follow locale changes, subscribe to
 
 # Server-side rendering (SSR)
 
-When rendering on the server, `TranslationService.init()`, `setCurrentLocale()`,
-`fetchTranslations()` and controlled `<tx-instance>` setup register themselves as Angular
+When rendering on the server, `TranslationService.init()`, `setCurrentLocale()`, `getLanguages()`,
+`fetchTranslations()` and `<tx-instance>` setup register themselves as Angular
 [`PendingTasks`](https://angular.dev/api/core/PendingTasks), so the server waits for the
 languages and translations before it renders the HTML. In the browser they do not affect
-application stability. The usual pattern works on the server without changes:
+application stability.
+
+> **Set a `fetchTimeout`.** It defaults to `0` (no timeout). Because the server now waits for the CDS,
+> a CDS that stalls would hold the SSR response (and build-time prerendering) indefinitely. Additional
+> `<tx-instance>` instances use the same `fetchTimeout` and `fetchInterval` as the main instance.
+
+For SSR with hydration, initialize in an app initializer, so the locale is ready before the first render
+on both the server and the client (otherwise the client's first pass can briefly replace the translated
+server HTML with source text until its own `init` finishes):
+
+```typescript
+import { ApplicationConfig, inject, provideAppInitializer } from '@angular/core';
+import { TranslationService } from '@transifex/angular';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideAppInitializer(async () => {
+      const translationService = inject(TranslationService);
+      try {
+        await translationService.init({ token: '----- here your TX Native token ------', fetchTimeout: 5000 });
+        await translationService.setCurrentLocale('el');
+      } catch {
+        // CDS unreachable: render source strings
+      }
+    }),
+  ],
+};
+```
+
+Initializing in a component's `ngOnInit` also renders translated HTML on the server, but may show the
+flash described above after hydration:
 
 ```typescript
 export class AppComponent implements OnInit {
@@ -724,28 +759,11 @@ export class AppComponent implements OnInit {
 
   ngOnInit() {
     this.translationService
-      .init({ token: '----- here your TX Native token ------' })
-      .then(() => this.translationService.setCurrentLocale('el'));
+      .init({ token: '----- here your TX Native token ------', fetchTimeout: 5000 })
+      .then(() => this.translationService.setCurrentLocale('el'))
+      .catch(() => { /* CDS unreachable: render source strings */ });
   }
 }
-```
-
-If you prefer the locale to be ready before the first render (client and server), initialize it in an
-app initializer instead:
-
-```typescript
-import { inject, provideAppInitializer } from '@angular/core';
-import { TranslationService } from '@transifex/angular';
-
-export const appConfig: ApplicationConfig = {
-  providers: [
-    provideAppInitializer(async () => {
-      const translationService = inject(TranslationService);
-      await translationService.init({ token: '----- here your TX Native token ------' });
-      await translationService.setCurrentLocale('el');
-    }),
-  ],
-};
 ```
 
 Keep in mind that the default instance is the process-wide `tx` object from `@transifex/native`, so all
@@ -754,10 +772,10 @@ in the same process is not supported. See also the note on SSR in the [`@T` deco
 
 # Unit testing (Vitest / Karma)
 
-Named imports from `@transifex/native` work when it is loaded as an ES module, so the packages
-load in Angular's default Vitest runner (`@angular/build:unit-test`) as well as Karma without extra
-configuration. Older versions needed `test.server.deps.inline` for `@transifex/*`; that workaround
-can be removed.
+Since `@transifex/native` 8.1.0, named imports from it also work when Node.js loads it with `import`
+(its CommonJS bundle declares its export names), so Angular's Vitest runner (`@angular/build:unit-test`)
+needs no extra configuration. If you added `test.server.deps.inline` for `@transifex/*` for older
+versions, you can remove it.
 
 # License
 

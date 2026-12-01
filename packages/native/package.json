@@ -23,7 +23,7 @@
   "repository": "git://github.com/transifex/transifex-javascript.git",
   "scripts": {
     "lint": "eslint src/ tests/ scripts/",
-    "build": "NODE_ENV=production webpack --config ./webpack.config.js && node scripts/annotate-cjs-exports.js && cp src/index.d.ts dist/node.native.d.ts",
+    "build": "NODE_ENV=production webpack --config ./webpack.config.js && node scripts/annotate-cjs-exports.js && cp src/index.d.ts dist/node.native.d.ts && node --input-type=module -e \"import { createNativeInstance } from './dist/node.native.js'\"",
     "test": "NODE_ENV=test webpack --config webpack.test.js && nyc --reporter=text mocha --exit dist/test.native.js --require source-map-support/register && rm -f ./dist/test.*",
     "publish-npm": "npm publish"
   },
