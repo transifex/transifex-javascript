@@ -186,4 +186,11 @@ describe('push command', () => {
     .it('exits with code 1 when credentials are missing', (ctx) => {
       expect(ctx.stdout).to.contain('Cannot push content, credentials are missing.');
     });
+
+  test
+    .stdout()
+    .command(['push', 'test/fixtures/nonexistent.js'])
+    .it('exits with code 0 when there is nothing to upload', (ctx) => {
+      expect(ctx.stdout).to.contain('Nothing to upload.');
+    });
 });

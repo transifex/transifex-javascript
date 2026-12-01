@@ -136,7 +136,7 @@ class PushCommand extends Command {
     if (!flags.fake) {
       if (_.isEmpty(payload)) {
         this.log('⚠ Nothing to upload.'.yellow);
-        process.exit();
+        return;
       }
 
       let cdsHost = process.env.TRANSIFEX_CDS_HOST || 'https://cds.svc.transifex.net';
