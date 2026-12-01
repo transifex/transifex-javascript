@@ -194,6 +194,7 @@ class PushCommand extends Command {
       };
 
       CliUx.ux.action.start(uploadMessage, '', { stdout: true });
+      let jobFailed = false;
       try {
         let res = await uploadPhrases(payload, {
           url: cdsHost,
@@ -265,6 +266,7 @@ class PushCommand extends Command {
           }
         } else {
           CliUx.ux.action.stop('Failed'.red);
+          jobFailed = true;
         }
         _.each(res.errors, (error) => {
           this.log(`Error: ${JSON.stringify(error).red}`);
@@ -273,6 +275,8 @@ class PushCommand extends Command {
         CliUx.ux.action.stop('Failed'.red);
         this.error(err);
       }
+      // outside the try: the ExitError would otherwise be caught and turned into exit 2
+      if (jobFailed) this.exit(1);
     }
   }
 }
