@@ -2,6 +2,7 @@ const path = require('path');
 const glob = require('glob');
 const { DefinePlugin } = require('webpack');
 const { version } = require('./package.json');
+const { externalsPresets, externals, resolve } = require('./webpack.node');
 
 module.exports = {
   mode: 'development',
@@ -11,6 +12,9 @@ module.exports = {
     filename: 'test.native.js',
   },
   target: 'node',
+  externalsPresets,
+  externals,
+  resolve,
   devtool: 'source-map',
   plugins: [
     new DefinePlugin({

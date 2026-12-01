@@ -17,7 +17,8 @@ module.exports = {
   // Keep Node built-ins external, as target 'node' does, except punycode:
   // cross-fetch -> node-fetch@2 -> tr46 requires it, and Node 21+ warns
   // (DEP0040) when the deprecated core module loads. Bundling the userland
-  // punycode package, the same library, avoids the warning.
+  // punycode package, the same library, avoids the warning. The preset matches
+  // the raw request before resolve, so an alias alone would keep it external.
   externalsPresets: { node: false },
   externals: [
     ({ request }, callback) => {
@@ -29,6 +30,11 @@ module.exports = {
       return callback();
     },
   ],
+  // The CommonJS build: the ES module one picked via "module" has no named
+  // ucs2 export, which whatwg-url calls.
+  resolve: {
+    alias: { punycode$: require.resolve('punycode/punycode.js') },
+  },
   devtool: 'source-map',
   plugins: [
     new DefinePlugin({
