@@ -2,6 +2,7 @@ import {
   ApplicationRef,
   Component,
   PLATFORM_ID,
+  // Angular 19 name; 20+ only has provideZonelessChangeDetection (update when devDeps move past 19).
   provideExperimentalZonelessChangeDetection,
 } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -137,6 +138,24 @@ describe('TranslationService app stability', () => {
     // assert
     expect(await firstValueFrom(appRef.isStable)).toBe(false);
     release();
+    await pending;
+    expect(await firstValueFrom(appRef.isStable.pipe(filter(Boolean)))).toBe(true);
+  });
+
+  it('should keep the app unstable on the server until getLanguages finishes', async () => {
+    // setup
+    const { service, appRef } = setUp('server');
+    let resolveLanguages!: (value: []) => void;
+    spyOn(tx, 'getLanguages').and.callFake(
+      () => new Promise<[]>((resolve) => { resolveLanguages = resolve; }),
+    );
+
+    // act
+    const pending = service.getLanguages();
+
+    // assert
+    expect(await firstValueFrom(appRef.isStable)).toBe(false);
+    resolveLanguages([]);
     await pending;
     expect(await firstValueFrom(appRef.isStable.pipe(filter(Boolean)))).toBe(true);
   });

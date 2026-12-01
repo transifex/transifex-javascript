@@ -25,7 +25,7 @@ describe('T Decorator', () => {
     testProperty!: string;
   }
 
-  // `accessor` keeps working when useDefineForClassFields is true (TS default for ES2022+).
+  // `accessor` field (the form that also works when useDefineForClassFields is true; this spec compiles with false).
   @Component({
     template: '<div>{{ testProperty }}</div>',
   })

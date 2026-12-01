@@ -93,7 +93,7 @@ export class TranslationService {
    */
   public async getLanguages(instanceAlias?: string): Promise<ILanguage[]> {
     const instance = this.getInstance(instanceAlias ?? '');
-    return instance.getLanguages();
+    return this.whilePending(() => instance.getLanguages());
   }
 
   /**
@@ -119,14 +119,20 @@ export class TranslationService {
     try {
       const txInstance = createNativeInstance({
         token: config.token,
+        // Same limits as the root instance, so a stuck child CDS can't hold SSR forever.
+        fetchTimeout: tx.fetchTimeout,
+        fetchInterval: tx.fetchInterval,
         ...(config.cdsHost ? { cdsHost: config.cdsHost } : {}),
       });
 
-      if (config.controlled) {
-        await this.whilePending(() => tx.controllerOf(txInstance));
-      }
-
-      this.additionalInstances[config.alias] = txInstance;
+      await this.whilePending(async () => {
+        if (config.controlled) {
+          await tx.controllerOf(txInstance);
+        }
+        this.additionalInstances[config.alias] = txInstance;
+        // Re-translate T/UT that rendered before this alias existed (they fell back to the root).
+        this.translationsFetchedSubject.next(true);
+      });
       return true;
     } catch {
       return false;

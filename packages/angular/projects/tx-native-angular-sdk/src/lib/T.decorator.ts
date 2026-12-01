@@ -27,8 +27,8 @@ function ignoreAssignment(): void {
  * @T('Hello') title!: string;
  * ```
  *
- * With TypeScript's default for `target: ES2022`+ (`useDefineForClassFields: true`, the
- * default in new Angular 20+ projects), a plain field becomes an own instance property that
+ * With TypeScript's default for `target: ES2022`+ (`useDefineForClassFields: true`, which
+ * projects created with Angular CLI 18.1 or later use), a plain field becomes an own instance property that
  * hides the getter, so the value is always empty. Use an `accessor` field instead, which
  * works with either setting:
  *

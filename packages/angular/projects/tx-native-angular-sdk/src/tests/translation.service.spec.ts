@@ -180,6 +180,37 @@ describe('TranslationService', () => {
     expect(service.getInstance('alias-cds').cdsHost).toBe('https://cds.example.com');
   });
 
+  it('should give an additional instance the root fetchTimeout and fetchInterval', async () => {
+    // setup
+    const originalTimeout = tx.fetchTimeout;
+    const originalInterval = tx.fetchInterval;
+    tx.fetchTimeout = 1234;
+    tx.fetchInterval = 99;
+
+    // act
+    await service.addInstance({ token: 'token-timeout', alias: 'alias-timeout', controlled: false });
+
+    // assert
+    expect(service.getInstance('alias-timeout').fetchTimeout).toBe(1234);
+    expect(service.getInstance('alias-timeout').fetchInterval).toBe(99);
+    tx.fetchTimeout = originalTimeout;
+    tx.fetchInterval = originalInterval;
+  });
+
+  it('should notify translationsFetched once an additional instance is registered', async () => {
+    // setup
+    const notified: boolean[] = [];
+    const subscription = service.translationsFetched.subscribe((value) => notified.push(value));
+
+    // act
+    await service.addInstance({ token: 'token-notify', alias: 'alias-notify', controlled: false });
+
+    // assert
+    expect(notified).toEqual([true]);
+    expect(service.getInstance('alias-notify')).not.toBe(tx);
+    subscription.unsubscribe();
+  });
+
   it('should add a not controlled instance successfully', async () => {
     // setup
     spyOn(tx, 'controllerOf').and.resolveTo();
