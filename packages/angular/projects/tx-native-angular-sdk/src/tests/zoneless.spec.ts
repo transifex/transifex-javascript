@@ -1,5 +1,6 @@
 import { ApplicationRef, Component, PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { tx } from '@transifex/native';
 import { firstValueFrom } from 'rxjs';
 import { filter } from 'rxjs/operators';
@@ -107,6 +108,57 @@ describe('Zoneless change detection', () => {
   });
 });
 
+describe('Zoneless language picker', () => {
+  let service: TranslationService;
+  let locale = 'en';
+
+  beforeEach(async () => {
+    locale = 'en';
+    await TestBed.configureTestingModule({
+      imports: [PickerHostComponent],
+      providers: [provideZonelessForTests()],
+    }).compileComponents();
+
+    service = TestBed.inject(TranslationService);
+    spyOn(service, 'getLanguages').and.resolveTo([
+      { code: 'en', name: 'English', localized_name: 'English', rtl: false },
+      { code: 'fr', name: 'French', localized_name: 'Français', rtl: false },
+    ]);
+    spyOn(service, 'getCurrentLocale').and.callFake(() => locale);
+    spyOn(tx, 'setCurrentLocale').and.callFake(async (code: string) => {
+      locale = code;
+    });
+  });
+
+  it('should select the new locale when it changes outside the picker', async () => {
+    // setup
+    const fixture = TestBed.createComponent(PickerHostComponent);
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('select').value).toBe('en');
+
+    // act
+    await service.setCurrentLocale('fr');
+    await fixture.whenStable();
+
+    // assert
+    expect(fixture.nativeElement.querySelector('select').value).toBe('fr');
+  });
+
+  it('should stop following locale changes once destroyed', async () => {
+    // setup
+    const fixture = TestBed.createComponent(PickerHostComponent);
+    await fixture.whenStable();
+    const picker: LanguagePickerComponent = fixture.debugElement
+      .query(By.directive(LanguagePickerComponent)).componentInstance;
+
+    // act
+    fixture.destroy();
+
+    // assert
+    expect(picker.localeChangedSubscription.closed).toBe(true);
+  });
+});
+
 describe('TranslationService app stability', () => {
   let release: () => void;
 
@@ -152,6 +204,57 @@ describe('TranslationService app stability', () => {
     expect(await firstValueFrom(appRef.isStable)).toBe(false);
     resolveLanguages([]);
     await pending;
+    expect(await firstValueFrom(appRef.isStable.pipe(filter(Boolean)))).toBe(true);
+  });
+
+  it('should keep the app unstable on the server until fetchTranslations finishes', async () => {
+    // setup
+    const { service, appRef } = setUp('server');
+    const originalLocale = tx.currentLocale;
+    tx.currentLocale = 'fr';
+    let finishFetch!: () => void;
+    spyOn(tx, 'fetchTranslations').and.callFake(
+      () => new Promise<void>((resolve) => { finishFetch = resolve; }),
+    );
+
+    // act
+    const pending = service.fetchTranslations('home');
+
+    // assert
+    expect(await firstValueFrom(appRef.isStable)).toBe(false);
+    finishFetch();
+    await pending;
+    expect(await firstValueFrom(appRef.isStable.pipe(filter(Boolean)))).toBe(true);
+    tx.currentLocale = originalLocale;
+  });
+
+  it('should keep the app unstable on the server until a controlled instance is set up', async () => {
+    // setup
+    const { service, appRef } = setUp('server');
+    let finishControl!: () => void;
+    spyOn(tx, 'controllerOf').and.callFake(
+      () => new Promise((resolve) => { finishControl = () => resolve(tx); }),
+    );
+
+    // act
+    const pending = service.addInstance({ token: 'token-ssr', alias: 'alias-ssr', controlled: true });
+
+    // assert
+    expect(await firstValueFrom(appRef.isStable)).toBe(false);
+    finishControl();
+    expect(await pending).toBe(true);
+    expect(await firstValueFrom(appRef.isStable.pipe(filter(Boolean)))).toBe(true);
+  });
+
+  it('should release the server task when the CDS call fails', async () => {
+    // setup
+    const { service, appRef } = setUp('server');
+    spyOn(tx, 'getLanguages').and.rejectWith(new Error('CDS down'));
+
+    // act
+    await expectAsync(service.getLanguages()).toBeRejected();
+
+    // assert
     expect(await firstValueFrom(appRef.isStable.pipe(filter(Boolean)))).toBe(true);
   });
 
