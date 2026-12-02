@@ -177,4 +177,35 @@ describe('push command', () => {
     .it('handles push error', (ctx) => {
       expect(ctx.stdout).to.contain('Uploading content to Transifex... Failed');
     });
+
+  test
+    .env({ TRANSIFEX_TOKEN: '', TRANSIFEX_SECRET: '' })
+    .stdout()
+    .command(['push', 'test/fixtures/simple.js'])
+    .exit(1)
+    .it('exits with code 1 when credentials are missing', (ctx) => {
+      expect(ctx.stdout).to.contain('Cannot push content, credentials are missing.');
+    });
+
+  test
+    .stdout()
+    .command(['push', 'test/fixtures/nonexistent.js'])
+    .it('exits with code 0 when there is nothing to upload', (ctx) => {
+      expect(ctx.stdout).to.contain('Nothing to upload.');
+    });
+
+  test
+    .nock('https://cds.svc.transifex.net', (api) => api
+      .post('/content')
+      .reply(200, { data: { id: '1', links: { job: '/jobs/content/1' } } }))
+    .nock('https://cds.svc.transifex.net', (api) => api
+      .get('/jobs/content/1')
+      .reply(200, { data: { errors: [{ detail: 'boom' }], status: 'failed' } }))
+    .stdout()
+    .command(['push', 'test/fixtures/simple.js', '--secret=s', '--token=t'])
+    .exit(1)
+    .it('exits with code 1 when the push job fails', (ctx) => {
+      expect(ctx.stdout).to.contain('Uploading content to Transifex... Failed');
+      expect(ctx.stdout).to.contain('boom');
+    });
 });
