@@ -55,6 +55,7 @@
   "dependencies": {
     "cross-fetch": "^4.0.0",
     "intl-messageformat": "^10.5.14",
-    "md5": "^2.3.0"
+    "md5": "^2.3.0",
+    "punycode": "^2.3.1"
   }
 }
