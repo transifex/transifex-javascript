@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
-import { ILanguage, ITranslationConfig, TxNative, tx } from '@transifex/native';
+import {
+  createNativeInstance, ILanguage, ITranslationConfig, TxNative, tx,
+} from '@transifex/native';
 
 import { TranslationService } from '../lib/translation.service';
 import { ITranslationServiceConfig } from '../public-api';
@@ -164,6 +166,63 @@ describe('TranslationService', () => {
     // assert
     expect(tx.controllerOf).toHaveBeenCalled();
     expect(result).toBe(true);
+  });
+
+  it('should pass a custom cdsHost to an additional instance', async () => {
+    // act
+    const result = await service.addInstance({
+      token: 'token-cds',
+      alias: 'alias-cds',
+      controlled: false,
+      cdsHost: 'https://cds.example.com',
+    });
+
+    // assert
+    expect(result).toBe(true);
+    expect(service.getInstance('alias-cds').cdsHost).toBe('https://cds.example.com');
+  });
+
+  it('should keep the default CDS host when cdsHost is empty', async () => {
+    // act
+    await service.addInstance({
+      token: 'token-empty-cds', alias: 'alias-empty-cds', controlled: false, cdsHost: '',
+    });
+
+    // assert
+    // Compare with a fresh instance: this spec's txConfig sets the root tx cdsHost to ''.
+    // (TxNative is type-only in @transifex/native, so use createNativeInstance.)
+    expect(service.getInstance('alias-empty-cds').cdsHost).toBe(createNativeInstance().cdsHost);
+  });
+
+  it('should give an additional instance the root fetchTimeout and fetchInterval', async () => {
+    // setup
+    const originalTimeout = tx.fetchTimeout;
+    const originalInterval = tx.fetchInterval;
+    tx.fetchTimeout = 1234;
+    tx.fetchInterval = 99;
+
+    // act
+    await service.addInstance({ token: 'token-timeout', alias: 'alias-timeout', controlled: false });
+
+    // assert
+    expect(service.getInstance('alias-timeout').fetchTimeout).toBe(1234);
+    expect(service.getInstance('alias-timeout').fetchInterval).toBe(99);
+    tx.fetchTimeout = originalTimeout;
+    tx.fetchInterval = originalInterval;
+  });
+
+  it('should notify translationsFetched once an additional instance is registered', async () => {
+    // setup
+    const notified: boolean[] = [];
+    const subscription = service.translationsFetched.subscribe((value) => notified.push(value));
+
+    // act
+    await service.addInstance({ token: 'token-notify', alias: 'alias-notify', controlled: false });
+
+    // assert
+    expect(notified).toEqual([true]);
+    expect(service.getInstance('alias-notify')).not.toBe(tx);
+    subscription.unsubscribe();
   });
 
   it('should add a not controlled instance successfully', async () => {

@@ -2,7 +2,6 @@
 {
   "compileOnSave": false,
   "compilerOptions": {
-    "baseUrl": "./",
     "outDir": "./dist/out-tsc",
     "forceConsistentCasingInFileNames": true,
     "strict": true,
@@ -15,9 +14,8 @@
     "noUnusedParameters": true,
     "sourceMap": true,
     "declaration": false,
-    "downlevelIteration": true,
     "experimentalDecorators": true,
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "importHelpers": true,
     "target": "ES2022",
     "module": "es2020",
@@ -34,8 +32,8 @@
     ],
     "paths": {
       "tx-native-angular-sdk": [
-        "dist/tx-native-angular-sdk/tx-native-angular-sdk",
-        "dist/tx-native-angular-sdk"
+        "./dist/tx-native-angular-sdk/tx-native-angular-sdk",
+        "./dist/tx-native-angular-sdk"
       ]
     },
     "useDefineForClassFields": false

@@ -41,7 +41,7 @@ describe('TXInstanceComponent', () => {
     // assert
     expect(component).toBeTruthy();
     expect(service).toBeTruthy();
-    expect(service.addInstance).toHaveBeenCalled();
+    expect(service.addInstance).toHaveBeenCalledWith(jasmine.objectContaining({ cdsHost: '' }));
     expect(service.getInstance).toHaveBeenCalled();
     component.instanceIsReady.subscribe((value) => expect(value).toBe(true));
   });

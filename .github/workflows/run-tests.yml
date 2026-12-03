@@ -27,3 +27,37 @@ jobs:
     - run: npm run build
     - run: npm run lint
     - run: npm run test
+
+  # The Angular SDK is built and published with Angular 19 (the oldest supported version, covered
+  # by the job above). This job runs its specs and library build against the newer Angular majors
+  # in its peer range.
+  angular-versions:
+
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        angular: [20, 21, 22]
+
+    steps:
+    - uses: actions/checkout@v4
+    - name: Use Node.js 22.x
+      uses: actions/setup-node@v4
+      with:
+        # Angular 22 requires Node.js >= 22.22.3; 22.x resolves to the latest 22 release.
+        node-version: 22.x
+    - run: npm install
+    - run: npm run bootstrap
+    - name: Build @transifex/native
+      working-directory: packages/native
+      run: npm run build
+    - name: Use Angular ${{ matrix.angular }}
+      working-directory: packages/angular
+      run: node scripts/use-angular-version.js ${{ matrix.angular }}
+    - name: Test @transifex/angular
+      working-directory: packages/angular
+      run: npx ng test --watch=false
+    - name: Build @transifex/angular
+      working-directory: packages/angular
+      run: npx ng build --configuration production
