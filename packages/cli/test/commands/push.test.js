@@ -168,6 +168,40 @@ describe('push command', () => {
 
   test
     .nock('https://cds.svc.transifex.net', (api) => api
+      .post('/content', (body) => body.meta.force_source_update === true)
+      .reply(200, {
+        data: {
+          id: '1',
+          links: {
+            job: '/jobs/content/1',
+          },
+        },
+      }))
+    .stdout()
+    .command(['push', 'test/fixtures/simple.js', '--force-source-update', '--no-wait', '--secret=s', '--token=t'])
+    .it('pushes content with force-source-update', (ctx) => {
+      expect(ctx.stdout).to.contain('Queued');
+    });
+
+  test
+    .nock('https://cds.svc.transifex.net', (api) => api
+      .post('/content', (body) => body.meta.force_source_update === false)
+      .reply(200, {
+        data: {
+          id: '1',
+          links: {
+            job: '/jobs/content/1',
+          },
+        },
+      }))
+    .stdout()
+    .command(['push', 'test/fixtures/simple.js', '--no-wait', '--secret=s', '--token=t'])
+    .it('does not force source update by default', (ctx) => {
+      expect(ctx.stdout).to.contain('Queued');
+    });
+
+  test
+    .nock('https://cds.svc.transifex.net', (api) => api
       .post('/content')
       .reply(403))
     .stdout()
