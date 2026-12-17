@@ -166,16 +166,26 @@ class PushCommand extends Command {
        * @param {Array} items - Items to display
        * @param {String} groupColor - Color for the group label
        */
-      const printVerboseGroup = (label, items, groupColor = 'white') => {
+      // Split of updated strings into source and metadata-only updates,
+      // when the server reports it
+      const updatedBreakdown = (report) => {
+        if (!_.isNumber(report.updated_source)
+          || !_.isNumber(report.updated_metadata)) return '';
+        return ` (source: ${report.updated_source}, `
+          + `metadata only: ${report.updated_metadata})`;
+      };
+
+      const printVerboseGroup = (label, items, groupColor = 'white', suffix = '') => {
         const arr = normalizeArray(items);
         if (!arr.length) return;
-        this.log(`  ${label}: ${arr.length}`[groupColor]);
+        this.log(`  ${label}: ${arr.length}${suffix}`[groupColor]);
         arr.forEach((item) => {
           const {
             key = '',
             string = '',
             context = [],
             occurrences = [],
+            changes = [],
           } = item;
           if (string) {
             if (key !== string) {
@@ -188,6 +198,10 @@ class PushCommand extends Command {
             }
             if (context.length) {
               this.log(`      └─ context: ${context}`.gray);
+            }
+            if (changes.length) {
+              const names = changes.map((c) => (c === 'strings' ? 'source' : c));
+              this.log(`      └─ changes: ${names.join(', ')}`.gray);
             }
           }
         });
@@ -244,7 +258,12 @@ class PushCommand extends Command {
 
           if (res.verbose && flags.verbose) {
             printVerboseGroup('Created strings', res.verbose.created, 'green');
-            printVerboseGroup('Updated strings', res.verbose.updated, 'yellow');
+            printVerboseGroup(
+              'Updated strings',
+              res.verbose.updated,
+              'yellow',
+              updatedBreakdown(res),
+            );
             printVerboseGroup('Deleted strings', res.verbose.deleted, 'red');
             printVerboseGroup('Skipped strings', res.verbose.skipped, 'green');
             printVerboseGroup('Failed strings', res.verbose.failed, 'red');
@@ -253,7 +272,7 @@ class PushCommand extends Command {
               this.log(`  Created strings: ${res.created}`.green);
             }
             if (res.updated > 0) {
-              this.log(`  Updated strings: ${res.updated}`.yellow);
+              this.log(`  Updated strings: ${res.updated}${updatedBreakdown(res)}`.yellow);
             }
             if (res.deleted > 0) {
               this.log(`  Deleted strings: ${res.deleted}`.red);

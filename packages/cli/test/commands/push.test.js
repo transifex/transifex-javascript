@@ -131,6 +131,77 @@ describe('push command', () => {
     .it('pushes content', (ctx) => {
       expect(ctx.stdout).to.contain('Created strings: 2');
       expect(ctx.stdout).to.contain('Updated strings: 2');
+      expect(ctx.stdout).to.not.contain('metadata only');
+    });
+
+  test
+    .nock('https://cds.svc.transifex.net', (api) => api
+      .post('/content')
+      .reply(200, { data: { id: '1', links: { job: '/jobs/content/1' } } }))
+    .nock('https://cds.svc.transifex.net', (api) => api
+      .get('/jobs/content/1')
+      .reply(200, {
+        data: {
+          details: {
+            created: 0,
+            updated: 4,
+            updated_source: 1,
+            updated_metadata: 3,
+            skipped: 0,
+            deleted: 0,
+            failed: 0,
+          },
+          errors: [],
+          status: 'completed',
+        },
+      }))
+    .stdout()
+    .command(['push', 'test/fixtures/simple.js', '--secret=s', '--token=t'])
+    .it('reports source and metadata-only updates', (ctx) => {
+      expect(ctx.stdout).to.contain('Updated strings: 4 (source: 1, metadata only: 3)');
+    });
+
+  test
+    .nock('https://cds.svc.transifex.net', (api) => api
+      .post('/content')
+      .reply(200, { data: { id: '1', links: { job: '/jobs/content/1' } } }))
+    .nock('https://cds.svc.transifex.net', (api) => api
+      .get('/jobs/content/1')
+      .reply(200, {
+        data: {
+          details: {
+            created: 0,
+            updated: 2,
+            updated_source: 1,
+            updated_metadata: 1,
+            skipped: 0,
+            deleted: 0,
+            failed: 0,
+            verbose: {
+              created: [],
+              updated: [
+                {
+                  key: 'Text 1', string: 'Text 1', occurrences: [], context: [], changes: ['strings'],
+                },
+                {
+                  key: 'Text 2', string: 'Text 2', occurrences: [], context: [], changes: ['occurrences'],
+                },
+              ],
+              deleted: [],
+              skipped: [],
+              failed: [],
+            },
+          },
+          errors: [],
+          status: 'completed',
+        },
+      }))
+    .stdout()
+    .command(['push', 'test/fixtures/simple.js', '-v', '--secret=s', '--token=t'])
+    .it('lists what changed for each updated string in verbose mode', (ctx) => {
+      expect(ctx.stdout).to.contain('Updated strings: 2 (source: 1, metadata only: 1)');
+      expect(ctx.stdout).to.contain('changes: source');
+      expect(ctx.stdout).to.contain('changes: occurrences');
     });
 
   test
