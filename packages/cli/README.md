@@ -103,7 +103,7 @@ detect and push source content to Transifex
 ```
 USAGE
   $ txjs-cli push [PATTERN] [--dry-run] [--fake] [-v] [--purge] [--no-wait] [--token <value>] [--secret <value>] [--append-tags <value>] [--with-tags-only <value>] [--without-tags-only <value>]
-    [--cds-host <value>] [--do-not-keep-translations] [--override-tags] [--override-occurrences] [--parser auto|i18next|txnativejson] [--key-generator source|hash]
+    [--cds-host <value>] [--do-not-keep-translations] [--override-tags] [--override-occurrences] [--force-source-update] [--parser auto|i18next|txnativejson] [--key-generator source|hash]
 
 ARGUMENTS
   PATTERN  [default: **/*.{js,jsx,ts,tsx,html,vue,pug,ejs}] file pattern to scan for strings
@@ -115,6 +115,8 @@ FLAGS
   --do-not-keep-translations   remove translations when source strings change
   --dry-run                    dry run, do not apply changes in Transifex
   --fake                       do not push content to remote server
+  --force-source-update        update source strings even if they match a previous
+                               revision
   --key-generator=<option>     [default: source] use hashed or source based keys
                                <options: source|hash>
   --no-wait                    disable polling for upload results

@@ -343,4 +343,32 @@ describe('tx instance', () => {
     await tx.fetchTranslations('el_interval');
     expect(Date.now() - ts).to.be.greaterThan(50);
   });
+
+  it('pushSource sends force_source_update', async () => {
+    tx.init({ token: 'abcd', secret: 'efgh' });
+    let meta;
+    nock(tx.cdsHost)
+      .post('/content', (body) => {
+        meta = body.meta;
+        return true;
+      })
+      .reply(200, { data: { links: { job: '/jobs/content/1' } } });
+
+    await tx.pushSource({}, { noWait: true, forceSourceUpdate: true });
+    expect(meta.force_source_update).to.equal(true);
+  });
+
+  it('pushSource does not force source update by default', async () => {
+    tx.init({ token: 'abcd', secret: 'efgh' });
+    let meta;
+    nock(tx.cdsHost)
+      .post('/content', (body) => {
+        meta = body.meta;
+        return true;
+      })
+      .reply(200, { data: { links: { job: '/jobs/content/1' } } });
+
+    await tx.pushSource({}, { noWait: true });
+    expect(meta.force_source_update).to.equal(false);
+  });
 });
