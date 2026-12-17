@@ -380,7 +380,7 @@ PushCommand.flags = {
     default: false,
   }),
   'force-source-update': Flags.boolean({
-    description: 'force the update of the source strings',
+    description: 'update source strings even if they match a previous revision',
     default: false,
   }),
   parser: Flags.string({

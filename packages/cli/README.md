@@ -115,12 +115,13 @@ FLAGS
   --do-not-keep-translations   remove translations when source strings change
   --dry-run                    dry run, do not apply changes in Transifex
   --fake                       do not push content to remote server
+  --force-source-update        update source strings even if they match a previous
+                               revision
   --key-generator=<option>     [default: source] use hashed or source based keys
                                <options: source|hash>
   --no-wait                    disable polling for upload results
   --override-occurrences       override occurrences when pushing content
   --override-tags              override tags when pushing content
-  --force-source-update        force the update of the source strings
   --parser=<option>            [default: auto] file parser to use
                                <options: auto|i18next|txnativejson>
   --purge                      purge content on Transifex
