@@ -108,6 +108,8 @@ declare module '@transifex/native' {
       skipped: number;
       status: string;
       updated: number;
+      updated_metadata?: number;
+      updated_source?: number;
     }>;
 
     setCurrentLocale(localeCode: string): Promise<void>;

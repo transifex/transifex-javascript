@@ -159,13 +159,6 @@ class PushCommand extends Command {
 
       this.log('');
 
-      /**
-       * Print detailed verbose output for a group of items
-       *
-       * @param {String} label - Label for the group
-       * @param {Array} items - Items to display
-       * @param {String} groupColor - Color for the group label
-       */
       // Split of updated strings into source and metadata-only updates,
       // when the server reports it
       const updatedBreakdown = (report) => {
@@ -175,6 +168,14 @@ class PushCommand extends Command {
           + `metadata only: ${report.updated_metadata})`;
       };
 
+      /**
+       * Print detailed verbose output for a group of items
+       *
+       * @param {String} label - Label for the group
+       * @param {Array} items - Items to display
+       * @param {String} groupColor - Color for the group label
+       * @param {String} suffix - Text appended to the item count
+       */
       const printVerboseGroup = (label, items, groupColor = 'white', suffix = '') => {
         const arr = normalizeArray(items);
         if (!arr.length) return;
@@ -315,6 +316,9 @@ or passed as --token=<TOKEN> --secret=<SECRET> parameters
 
 Default CDS Host is https://cds.svc.transifex.net
 
+--force-source-update with --do-not-keep-translations deletes the
+translations of a string every time it is reverted to a previous revision.
+
 Examples:
 txjs-cli push -v
 txjs-cli push src/
@@ -399,7 +403,7 @@ PushCommand.flags = {
     default: false,
   }),
   'force-source-update': Flags.boolean({
-    description: 'update source strings even if they match a previous revision',
+    description: 'update source strings that differ from their current version, even if they match a previous revision',
     default: false,
   }),
   parser: Flags.string({
