@@ -369,6 +369,6 @@ describe('tx instance', () => {
       .reply(200, { data: { links: { job: '/jobs/content/1' } } });
 
     await tx.pushSource({}, { noWait: true });
-    expect(meta.force_source_update).to.equal(false);
+    expect(meta).to.not.have.property('force_source_update');
   });
 });

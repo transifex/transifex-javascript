@@ -345,7 +345,8 @@ export default class TxNative {
           purge: !!params.purge,
           override_tags: !!params.overrideTags,
           override_occurrences: !!params.overrideOccurrences,
-          force_source_update: !!params.forceSourceUpdate,
+          // Sent only when set, so deliveries without the option still work
+          ...(params.forceSourceUpdate ? { force_source_update: true } : {}),
         },
       }),
     });

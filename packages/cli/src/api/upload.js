@@ -22,7 +22,8 @@ async function uploadPhrases(payload, params) {
       keep_translations: !params.do_not_keep_translations,
       override_tags: !!params.override_tags,
       override_occurrences: !!params.override_occurrences,
-      force_source_update: !!params.force_source_update,
+      // Sent only when set, so deliveries without the option still work
+      ...(params.force_source_update ? { force_source_update: true } : {}),
     },
   }, {
     headers: {

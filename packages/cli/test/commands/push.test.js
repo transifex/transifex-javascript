@@ -256,7 +256,7 @@ describe('push command', () => {
 
   test
     .nock('https://cds.svc.transifex.net', (api) => api
-      .post('/content', (body) => body.meta.force_source_update === false)
+      .post('/content', (body) => !('force_source_update' in body.meta))
       .reply(200, {
         data: {
           id: '1',
