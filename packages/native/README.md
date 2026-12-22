@@ -320,6 +320,10 @@ params: Object({
   // Replace the existing string occurrences with the occurrences of this request
   overrideOccurrences: Boolean,
 
+  // Update source strings that differ from their current version on
+  // Transifex, even if they match a previous revision
+  forceSourceUpdate: Boolean,
+
   // If true, when wait for processing to be complete before
   // resolving this promise
   noWait: Boolean,

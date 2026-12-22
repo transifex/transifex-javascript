@@ -98,7 +98,7 @@ declare module '@transifex/native' {
         };
         string: string;
       }>,
-      config?: { noWait: boolean; overrideTags: boolean; overrideOccurrences: boolean; purge: boolean }
+      config?: { noWait: boolean; overrideTags: boolean; overrideOccurrences: boolean; purge: boolean; forceSourceUpdate?: boolean }
     ): Promise<{
       created: number;
       deleted: number;
@@ -108,6 +108,8 @@ declare module '@transifex/native' {
       skipped: number;
       status: string;
       updated: number;
+      updated_metadata?: number;
+      updated_source?: number;
     }>;
 
     setCurrentLocale(localeCode: string): Promise<void>;
